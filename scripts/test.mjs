@@ -20,12 +20,14 @@ assert.ok(Array.isArray(collection.creations));
 const albumIds=new Set(collection.albums.map(a=>a.id));
 assert.equal(albumIds.size,collection.albums.length);
 const creationIds=new Set();
+assert.ok(collection.creations.length>0);
 for(const item of collection.creations){
   assert.ok(typeof item.id==="string" && !creationIds.has(item.id)); creationIds.add(item.id);
   assert.ok(albumIds.has(item.album) && item.name && item.description);
-  assert.ok(["available","sold","not-for-sale"].includes(item.status));
+  assert.ok(["available","sold","not-for-sale","unconfirmed"].includes(item.status));
   assert.equal(typeof item.demo,"boolean"); assert.equal(typeof item.featured,"boolean");
   assert.ok(Array.isArray(item.photos));
+  if(!item.demo) assert.ok(item.photos.length>0);
   for(const photo of item.photos){
     assert.match(photo.src,/^assets\/creations\/[a-zA-Z0-9][a-zA-Z0-9_./-]*\.(webp|png|jpe?g)$/i);
     assert.ok(!photo.src.includes("..") && typeof photo.alt==="string" && photo.alt.trim());

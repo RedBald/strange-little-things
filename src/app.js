@@ -16,7 +16,7 @@ navigation?.addEventListener("click", (event) => {
 const albumFilter = $("#album-filter"), statusFilter = $("#status-filter");
 const grid = $("#product-grid"), albumGrid = $("#album-grid"), count = $("#collection-count");
 const dialog = $("#creation-dialog"), photoArea = $("#dialog-photo");
-const statuses = {available:"Available",sold:"Sold","not-for-sale":"Not for sale"};
+const statuses = {available:"Available",sold:"Sold","not-for-sale":"Not for sale",unconfirmed:"Photo highlight"};
 let albums = [], creations = [], activeCreation = null, photoIndex = 0, lastTrigger = null;
 function element(tag, cls, text) {
   const node = document.createElement(tag);
@@ -51,7 +51,7 @@ function imageFor(item, index = 0, eager = false) {
   image.addEventListener("error", () => image.replaceWith(placeholder(albumOf(item), item.name)), {once:true});
   return image;
 }
-function statusLabel(item) { return (item.demo ? "Example: " : "") + (statuses[item.status] || "Not for sale"); }
+function statusLabel(item) { return (item.demo ? "Example: " : "") + (statuses[item.status] || "Availability not listed"); }
 function showPhoto() {
   const photos = photosOf(activeCreation);
   photoArea.replaceChildren(imageFor(activeCreation, photoIndex, true));
@@ -69,7 +69,7 @@ function openCreation(item, trigger) {
   activeCreation = item; photoIndex = 0; lastTrigger = trigger;
   $("#dialog-album").textContent = albumOf(item)?.name || "The Collection";
   $("#dialog-title").textContent = item.name;
-  $("#dialog-status").textContent = statusLabel(item);
+  $("#dialog-status").textContent = item.status === "unconfirmed" ? "Availability not listed" : statusLabel(item);
   $("#dialog-description").textContent = item.description;
   showPhoto();
   dialog.showModal();
@@ -87,7 +87,8 @@ dialog.addEventListener("close", () => { lastTrigger?.focus(); lastTrigger = nul
 function creationCard(item) {
   const article = element("article", "product-card");
   const wrap = element("div", "product-image-wrap");
-  wrap.append(imageFor(item), element("span", "product-badge status-" + item.status, statusLabel(item)));
+  wrap.append(imageFor(item));
+  if(item.status !== "unconfirmed") wrap.append(element("span", "product-badge status-" + item.status, statusLabel(item)));
   const body = element("div", "product-body");
   const meta = element("div","product-meta",albumOf(item)?.name || "The Collection");
   const actions = element("div","product-actions");
@@ -96,7 +97,7 @@ function creationCard(item) {
   button.setAttribute("aria-label", button.textContent + ": " + item.name);
   button.addEventListener("click", () => openCreation(item, button));
   actions.append(button);
-  body.append(meta,element("h3","",item.name),element("p","",item.description),actions);
+  body.append(meta,element("h3","",item.name),actions);
   article.append(wrap,body);
   return article;
 }

@@ -13,7 +13,7 @@ npm run check
 Visit http://localhost:8080 for the local preview. The build copies src to dist.
 
 ## Update albums
-Edit src/collection.json. Each album has a unique id, name, description, motif and symbol. Each creation has a unique id, album id, name, description, status (available, sold, not-for-sale), featured flag, demo flag, and photos array. Photos use { "src": "assets/creations/example.webp", "alt": "Descriptive alternative text" }. Only approved local photos should be added under src/assets/creations/. Empty photo arrays use decorative placeholders. All current examples are explicitly marked demo; replace them with approved real entries before launch. Run npm run check and commit the rebuilt dist alongside source.
+Edit src/collection.json. Each album has a unique id, name, description, motif and symbol. Each creation has a unique id, album id, name, description, status (available, sold, not-for-sale, unconfirmed), featured flag, demo flag, and photos array. Photos use { "src": "assets/creations/example.webp", "alt": "Descriptive alternative text" }. Only approved local photos should be added under src/assets/creations/. Empty photo arrays use decorative placeholders. The current entries use photos supplied by the owner. Six sold statuses are confirmed by supplied listing screenshots; five are unconfirmed photo highlights. Review these before launch. No prices or unverified item links are published. Run npm run check and commit the rebuilt dist alongside source.
 
 The supplied Marketplace profile is linked in the Facebook section. The site does not accept orders. Update both src/index.html and src/site-config.json if the URL changes.
 
