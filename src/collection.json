@@ -1,0 +1,74 @@
+{
+  "albums": [
+    {
+      "id": "air-plants",
+      "name": "Air Plant Creations",
+      "description": "Little living treasures and their whimsical displays.",
+      "motif": "sprout",
+      "symbol": "❧"
+    },
+    {
+      "id": "succulents",
+      "name": "Succulent Creations",
+      "description": "Tiny gardens and lovely arrangements.",
+      "motif": "moon",
+      "symbol": "☘"
+    },
+    {
+      "id": "planters",
+      "name": "Handmade Planters",
+      "description": "Handmade homes for plants and little treasures.",
+      "motif": "mushroom",
+      "symbol": "✦"
+    },
+    {
+      "id": "curiosities",
+      "name": "Curious Little Things",
+      "description": "Whimsical decorations and other creative finds.",
+      "motif": "moon",
+      "symbol": "✧"
+    }
+  ],
+  "creations": [
+    {
+      "id": "demo-air",
+      "name": "The Enchanted Air Plant",
+      "album": "air-plants",
+      "description": "An illustrated example of how an air plant creation could appear.",
+      "status": "available",
+      "featured": true,
+      "demo": true,
+      "photos": []
+    },
+    {
+      "id": "demo-succulent",
+      "name": "A Little Woodland Garden",
+      "album": "succulents",
+      "description": "An illustrated example of a finished arrangement that has found a home.",
+      "status": "sold",
+      "featured": true,
+      "demo": true,
+      "photos": []
+    },
+    {
+      "id": "demo-planter",
+      "name": "Moonlight Planter",
+      "album": "planters",
+      "description": "An illustrated example of a handmade piece in a personal collection.",
+      "status": "not-for-sale",
+      "featured": true,
+      "demo": true,
+      "photos": []
+    },
+    {
+      "id": "demo-curiosity",
+      "name": "A Tiny Woodland Treasure",
+      "album": "curiosities",
+      "description": "An illustrated example of a one-of-a-kind decorative creation.",
+      "status": "available",
+      "featured": false,
+      "demo": true,
+      "photos": []
+    }
+  ]
+}

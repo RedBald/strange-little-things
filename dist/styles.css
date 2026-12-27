@@ -8,3 +8,33 @@
 @media(max-width:720px){.menu-button{display:block}.site-nav{position:absolute;top:100%;left:0;right:0;display:none;flex-direction:column;align-items:stretch;gap:0;padding:.75rem 1.25rem 1rem;background:rgba(255,253,249,.98);border-bottom:1px solid var(--line);box-shadow:0 18px 30px rgba(82,35,101,.12)}.site-nav.is-open{display:flex}.site-nav a{padding:.75rem .2rem}.section-heading{grid-template-columns:1fr;align-items:start}.category-band{grid-template-columns:1fr}.category-art{width:min(70vw,300px);margin:auto}.category-copy{text-align:center}.category-grid article{text-align:left}.social-section{flex-direction:column;align-items:flex-start}.manager-link,.site-footer{flex-direction:column;align-items:flex-start}}
 @media(max-width:540px){.brand small{display:none}.hero{padding:2.5rem 1rem 3rem;gap:1.75rem}h1{font-size:clamp(2.65rem,14vw,3.7rem)}.hero-actions .button{width:100%}.hero-art{width:100%;padding:.5rem;border-radius:28px}.hero-art img{border-radius:22px}.section{padding:3.5rem 1rem}.product-grid{grid-template-columns:1fr}.category-band,.social-section{margin-inline:1rem;border-radius:28px}.social-section .button{width:100%}.site-footer{padding-inline:1rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+
+/* Portfolio additions: original palette and artwork remain unchanged. */
+#featured,#categories,#about,#facebook{scroll-margin-top:90px}
+.collection-filters{display:flex;flex-wrap:wrap;align-items:end;gap:1rem;padding:1rem;border:1px solid var(--line);background:rgba(255,255,255,.85);border-radius:22px}
+.collection-filters label{display:grid;gap:.3rem;flex:1;min-width:180px;color:var(--plum);font-size:.85rem;font-weight:800}
+.collection-filters select{width:100%;min-height:46px;padding:.65rem .8rem;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px}
+.collection-filters .button{cursor:pointer}
+.collection-note,.collection-count{font-size:.88rem;color:#65516f}
+.collection-count{font-weight:750;margin-bottom:.85rem}
+.creation-image{width:100%;height:100%;object-fit:cover}
+.status-available{background:#365c4b}.status-sold{background:#594368}.status-not-for-sale{background:#614451}
+.product-actions button{cursor:pointer}
+.album-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.album-button{display:block;text-align:left;color:#fff;background:none;border:0;border-bottom:1px solid transparent;padding:0;margin:.4rem 0;font:700 1.3rem/1.2 "Palatino Linotype",Palatino,Georgia,serif;cursor:pointer}
+.album-button:hover,.album-button:focus-visible{border-color:#ffc0df}
+.album-count{display:block;margin-top:.5rem;color:#ffe0ed;font-size:.75rem}
+.collection-empty{grid-column:1/-1;padding:1rem 1.3rem;border:1px dashed var(--line);border-radius:16px}
+.creation-dialog{width:min(860px,calc(100% - 2rem));max-height:90dvh;padding:0;border:1px solid var(--line);border-radius:24px;color:var(--ink);background:var(--paper);box-shadow:var(--shadow);overflow:auto}
+.creation-dialog::backdrop{background:rgba(35,17,43,.82)}
+.dialog-inner{padding:clamp(1rem,3vw,2rem)}
+.dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.dialog-heading h2{font-size:clamp(1.5rem,4vw,2.6rem)}
+.dialog-heading button,.photo-controls button{cursor:pointer;flex:none}
+.dialog-photo{position:relative;min-height:180px;height:min(52vh,440px);overflow:hidden;border-radius:20px;background:var(--lavender-soft)}
+.dialog-photo .creation-image{object-fit:contain}
+.photo-controls{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.8rem}
+.photo-controls[hidden]{display:none}
+.dialog-status{font-weight:850;color:var(--plum)}
+.social-section{margin-bottom:3rem}
+@media(max-width:540px){.collection-filters label{min-width:100%}.collection-filters .button{width:100%}.album-grid{grid-template-columns:1fr}.dialog-heading{align-items:flex-start}.dialog-heading .button{min-height:40px;padding:.4rem .7rem}.photo-controls .button{min-height:42px;padding:.4rem .7rem}}

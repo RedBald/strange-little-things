@@ -1,53 +1,21 @@
-# Strange Little Things Demo Site
+# Strange Little Things portfolio preview
 
-A complete static staging site for **StrangeLittleThings.com**.
+A static Cloudflare Pages portfolio for Lisa's creations. The original approved woodland artwork, lavender and pink palette, layout, and About Lisa section are retained. No online sales, checkout, or payment handling is enabled.
 
-## What is included
+## Run locally
+Requires Node.js 20 or newer.
 
-- Responsive landing page
-- Three approved Strange Little Things graphics
-- Decorative, accessible product placeholders with no product photography
-- JSON-driven demo product grid
-- Facebook link placeholder
-- Browser-only demo product manager at `/admin/`
-- Draft privacy page and accessible 404 page
-- Staging noindex controls
-- Cloudflare security headers
-- No external packages, trackers, forms, databases, payments, or APIs
-
-## Local preview
-
-Install Node.js 20 or newer, then run:
-
-```bash
+```sh
 npm run dev
-```
-
-Open:
-
-```text
-http://localhost:8080
-```
-
-## Build and test
-
-```bash
 npm run check
 ```
 
-The deployable site is created in:
+Visit http://localhost:8080 for the local preview. The build copies src to dist.
 
-```text
-dist
-```
+## Update albums
+Edit src/collection.json. Each album has a unique id, name, description, motif and symbol. Each creation has a unique id, album id, name, description, status (available, sold, not-for-sale), featured flag, demo flag, and photos array. Photos use { "src": "assets/creations/example.webp", "alt": "Descriptive alternative text" }. Only approved local photos should be added under src/assets/creations/. Empty photo arrays use decorative placeholders. All current examples are explicitly marked demo; replace them with approved real entries before launch. Run npm run check and commit the rebuilt dist alongside source.
 
-## Easy content updates
+The supplied Marketplace profile is linked in the Facebook section. The site does not accept orders. Update both src/index.html and src/site-config.json if the URL changes.
 
-- `src/site-config.json` contains the Facebook URL and contact placeholder.
-- `src/products.json` contains the public demo listings.
-- `src/assets/` contains the three approved woodland-fantasy graphics and favicon.
-- `/admin/` is only a browser-only workflow demonstration. It does not publish.
-
-## Important
-
-This is a noindex staging site. Do not connect payments, publish customer data, or connect production domains until the shop platform and policies are approved.
+## Release safeguards
+Work in a branch and review a Cloudflare Pages preview before merging. Staging noindex metadata, headers and robots.txt are preserved. No custom domain changes, payment provider, analytics, customer accounts, databases or uploads are enabled. The old demo manager has been replaced by an informational page at /admin/; a real secure publishing portal is a separate project. Do not interpret noindex as access control.
