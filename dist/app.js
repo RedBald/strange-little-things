@@ -13,8 +13,7 @@ navigation?.addEventListener("click", (event) => {
   }
 });
 
-const albumFilter = $("#album-filter"), statusFilter = $("#status-filter");
-const grid = $("#product-grid"), albumGrid = $("#album-grid"), count = $("#collection-count");
+const grid = $("#product-grid"), count = $("#collection-count");
 const dialog = $("#creation-dialog"), photoArea = $("#dialog-photo");
 const statuses = {available:"Available",sold:"Sold","not-for-sale":"Not for sale",unconfirmed:"Photo highlight"};
 let albums = [], creations = [], activeCreation = null, photoIndex = 0, lastTrigger = null;
@@ -67,7 +66,6 @@ function movePhoto(direction) {
 }
 function openCreation(item, trigger) {
   activeCreation = item; photoIndex = 0; lastTrigger = trigger;
-  $("#dialog-album").textContent = albumOf(item)?.name || "The Collection";
   $("#dialog-title").textContent = item.name;
   $("#dialog-status").textContent = item.status === "unconfirmed" ? "Availability not listed" : statusLabel(item);
   $("#dialog-description").textContent = item.description;
@@ -85,48 +83,18 @@ dialog.addEventListener("keydown", (event) => {
 dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
 dialog.addEventListener("close", () => { lastTrigger?.focus(); lastTrigger = null; activeCreation = null; });
 function creationCard(item) {
-  const article = element("article", "product-card");
-  const wrap = element("div", "product-image-wrap");
-  wrap.append(imageFor(item));
-  if(item.status !== "unconfirmed") wrap.append(element("span", "product-badge status-" + item.status, statusLabel(item)));
-  const body = element("div", "product-body");
-  const meta = element("div","product-meta",albumOf(item)?.name || "The Collection");
-  const actions = element("div","product-actions");
-  const button = element("button","button button-primary",photosOf(item).length ? "View photos" : "View creation");
+  const button = element("button", "gallery-photo");
   button.type = "button";
-  button.setAttribute("aria-label", button.textContent + ": " + item.name);
+  button.setAttribute("aria-label", "View photo and details: " + item.name);
+  button.append(imageFor(item));
   button.addEventListener("click", () => openCreation(item, button));
-  actions.append(button);
-  body.append(meta,element("h3","",item.name),actions);
-  article.append(wrap,body);
-  return article;
+  return button;
 }
 function render() {
-  const filtered = creations.filter((item) => (albumFilter.value === "all" || item.album === albumFilter.value) && (statusFilter.value === "all" || item.status === statusFilter.value));
-  grid.replaceChildren(...filtered.map(creationCard));
-  count.textContent = filtered.length + (filtered.length === 1 ? " creation" : " creations");
-  if (!filtered.length) grid.append(element("p","collection-empty","Nothing in this little corner yet. Try another album or status."));
+  grid.replaceChildren(...creations.filter(item => photosOf(item).length).map(creationCard));
+  count.textContent = grid.childElementCount + (grid.childElementCount === 1 ? " creation" : " creations");
+  if (!grid.childElementCount) grid.append(element("p","collection-empty","More little things are on the way."));
 }
-function renderAlbums() {
-  for (const album of albums) {
-    const option = element("option","",album.name); option.value = album.id; albumFilter.append(option);
-    const article = element("article","");
-    const symbol = element("span","",album.symbol); symbol.setAttribute("aria-hidden","true");
-    const button = element("button","album-button",album.name);
-    button.type = "button";
-    button.addEventListener("click", () => {
-      albumFilter.value = album.id; statusFilter.value = "all"; render();
-      albumFilter.focus({preventScroll:true});
-      $("#featured").scrollIntoView({block:"start"});
-    });
-    const amount = creations.filter(item => item.album === album.id).length;
-    article.append(symbol,button,element("p","",album.description),element("small","album-count",amount + (amount === 1 ? " creation" : " creations")));
-    albumGrid.append(article);
-  }
-}
-albumFilter.addEventListener("change",render);
-statusFilter.addEventListener("change",render);
-$("#reset-filters").addEventListener("click",() => { albumFilter.value = "all"; statusFilter.value = "all"; render(); });
 async function initialize() {
   try {
     const response = await fetch("collection.json",{cache:"no-store"});
@@ -135,7 +103,7 @@ async function initialize() {
     if (!Array.isArray(data.albums) || !Array.isArray(data.creations)) throw new Error("Invalid collection");
     albums = data.albums;
     creations = data.creations.slice().sort((a,b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
-    renderAlbums(); render();
+    render();
   } catch (error) {
     count.textContent = "The collection could not be loaded. Please try refreshing.";
     console.error(error);
