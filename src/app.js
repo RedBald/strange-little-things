@@ -14,6 +14,11 @@ navigation?.addEventListener("click", (event) => {
 });
 
 const grid = $("#product-grid"), count = $("#collection-count");
+const galleryFilters = $("#gallery-filters");
+const filterButtons = galleryFilters.querySelectorAll("button");
+const loadMore = $("#gallery-more");
+const pageSize = 12;
+let filter = "all", matchingCreations = [], shown = 0;
 const dialog = $("#creation-dialog"), photoArea = $("#dialog-photo");
 const statuses = {available:"Available",sold:"Sold","not-for-sale":"Not for sale",unconfirmed:"Photo highlight"};
 let albums = [], creations = [], activeCreation = null, photoIndex = 0, lastTrigger = null;
@@ -112,11 +117,40 @@ function creationCard(item) {
   button.addEventListener("click", () => openCreation(item, button));
   return button;
 }
-function render() {
-  grid.replaceChildren(...creations.filter(item => photosOf(item).length).map(creationCard));
-  count.textContent = grid.childElementCount + (grid.childElementCount === 1 ? " creation" : " creations");
-  if (!grid.childElementCount) grid.append(element("p","collection-empty","More little things are on the way."));
+function showNextPage() {
+  const cards = matchingCreations.slice(shown, shown + pageSize).map(creationCard);
+  grid.append(...cards);
+  shown += cards.length;
+  count.textContent = shown === matchingCreations.length
+    ? shown + (shown === 1 ? " creation" : " creations")
+    : "Showing " + shown + " of " + matchingCreations.length + " creations";
+  loadMore.hidden = shown >= matchingCreations.length;
+  return cards[0];
 }
+function applyFilter() {
+  matchingCreations = creations.filter(item =>
+    photosOf(item).length && (filter === "all" || (item.status === "sold") === (filter === "sold"))
+  );
+  shown = 0;
+  grid.replaceChildren();
+  showNextPage();
+  if (!shown) {
+    const message = filter === "all" ? "More little things are on the way." : "No pieces match this filter.";
+    grid.append(element("p", "collection-empty", message));
+  }
+}
+for (const button of filterButtons) {
+  button.addEventListener("click", () => {
+    if (filter === button.dataset.status) return;
+    filter = button.dataset.status;
+    for (const option of filterButtons) {
+      option.setAttribute("aria-pressed", String(option === button));
+    }
+    applyFilter();
+  });
+}
+loadMore.addEventListener("click", () => showNextPage()?.focus());
+
 async function initialize() {
   try {
     const [response, edits] = await Promise.all([
@@ -147,7 +181,8 @@ async function initialize() {
         photos: [{src: "/api/gallery-editor/photo/" + item.id, alt: "Air plant arrangement"}],
       })));
     }
-    render();
+    applyFilter();
+    galleryFilters.hidden = false;
   } catch (error) {
     count.textContent = "The collection could not be loaded. Please try refreshing.";
     console.error(error);
