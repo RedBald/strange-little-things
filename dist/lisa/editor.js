@@ -7,7 +7,13 @@ const fileInput = document.querySelector("#photo-input");
 const publish = document.querySelector("#publish");
 const thumbnail = document.querySelector("#selected-photo");
 const grid = document.querySelector("#editor-gallery");
+const removeDialog = document.querySelector("#remove-dialog");
+const removeDescription = document.querySelector("#remove-description");
+const removeError = document.querySelector("#remove-error");
+const keepPhoto = document.querySelector("#keep-photo");
+const confirmRemove = document.querySelector("#confirm-remove");
 let draft;
+let removal;
 
 function say(message) {
   status.textContent = message;
@@ -28,11 +34,12 @@ async function refreshGallery() {
     fetch(endpoint + "/manifest", {cache: "no-store"}).then(response => response.json()),
   ]);
   const sold = new Set(edits.sold);
+  const hidden = new Set(edits.hidden);
   const items = [
     ...edits.photos.map(row => ({
       ...row, name: "Air plant arrangement", src: endpoint + "/photo/" + row.id,
     })),
-    ...base.creations.filter(item => item.photos.length).map(item => ({
+    ...base.creations.filter(item => item.photos.length && !hidden.has(item.id)).map(item => ({
       id: item.id, name: item.name, src: "/" + item.photos[0].src, sold: item.status === "sold" || sold.has(item.id),
     })),
   ];
@@ -75,9 +82,52 @@ async function refreshGallery() {
       });
       card.append(button);
     }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "button button-secondary";
+    remove.textContent = "Remove Photo";
+    remove.setAttribute("aria-label", "Remove Photo: " + item.name);
+    remove.addEventListener("click", () => {
+      removal = {item, card};
+      removeDescription.textContent = item.name + " will be taken off the preview gallery.";
+      removeError.textContent = "";
+      removeDialog.showModal();
+    });
+    card.append(remove);
     return card;
   }));
 }
+
+removeDialog.addEventListener("cancel", event => {
+  if (confirmRemove.disabled) event.preventDefault();
+});
+removeDialog.addEventListener("close", () => {
+  removal = undefined;
+});
+
+confirmRemove.addEventListener("click", async () => {
+  if (!removal || confirmRemove.disabled) return;
+  const {item, card} = removal;
+  confirmRemove.disabled = true;
+  keepPhoto.disabled = true;
+  removeError.textContent = "Removing photo…";
+  try {
+    const response = await post("/remove/" + item.id);
+    if (!response.ok) throw Error();
+    removeDialog.close();
+    const next = card.nextElementSibling?.querySelector("button")
+      ?? card.previousElementSibling?.querySelector("button")
+      ?? add;
+    card.remove();
+    next.focus();
+    say("Photo removed from the preview.");
+  } catch {
+    removeError.textContent = "Couldn’t remove the photo. Please try again.";
+  } finally {
+    keepPhoto.disabled = false;
+    confirmRemove.disabled = false;
+  }
+});
 
 async function preparedPhoto(file) {
   if (file.size > 30_000_000) throw Error();
