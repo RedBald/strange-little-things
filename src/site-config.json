@@ -1,9 +1,8 @@
 {
   "siteName": "Strange Little Things",
   "canonicalUrl": "https://strangelittlethings.com/",
-  "facebookUrl": "",
+  "facebookUrl": "https://www.facebook.com/marketplace/profile/100009213347903/?ref=permalink&mibextid=6ojiHh",
   "contactEmail": "",
   "demoMode": true,
-  "shopMode": "inquiry",
-  "currency": "USD"
+  "mode": "portfolio"
 }

@@ -1,85 +1,44 @@
 import { access, readFile } from "node:fs/promises";
 import path from "node:path";
-
-const root = path.resolve("dist");
-const requiredFiles = [
-  "index.html",
-  "privacy.html",
-  "404.html",
-  "styles.css",
-  "app.js",
-  "products.json",
-  "site-config.json",
-  "robots.txt",
-  "_headers",
-  "admin/index.html",
-  "admin/admin.js",
-  "admin/admin.css",
-  "assets/logo-cottagecore.webp",
-  "assets/logo-raccoon-shop.webp",
-  "assets/logo-woodland-badge.webp"
-];
-
-for (const file of requiredFiles) {
-  await access(path.join(root, file));
-}
-
-const html = await readFile(path.join(root, "index.html"), "utf8");
-const css = await readFile(path.join(root, "styles.css"), "utf8");
-const app = await readFile(path.join(root, "app.js"), "utf8");
-const adminHtml = await readFile(path.join(root, "admin/index.html"), "utf8");
-const adminApp = await readFile(path.join(root, "admin/admin.js"), "utf8");
-const productsSource = await readFile(path.join(root, "products.json"), "utf8");
-const checks = [
-  [html.includes("Strange Little Things"), "business name"],
-  [html.includes("noindex"), "staging noindex metadata"],
-  [html.includes("Website by RedBald LLC"), "RedBald footer credit"],
-  [html.includes("id=\"featured\""), "featured section"],
-  [html.includes("id=\"categories\""), "category section"],
-  [html.includes("id=\"about\""), "about section"],
-  [html.includes("id=\"facebook\""), "Facebook section"],
-  [html.includes("aria-label=\"Primary navigation\""), "primary navigation label"],
-  [html.includes("<main id=\"main\">"), "main landmark"],
-  [html.includes("<footer class=\"site-footer\">"), "footer landmark"],
-  [html.includes("width=\"900\" height=\"900\""), "hero intrinsic dimensions"],
-  [css.includes("object-fit:contain"), "approved artwork containment"],
-  [css.includes("height:auto"), "approved artwork aspect ratio"],
-  [html.includes("href=\"admin/\""), "admin internal link"],
-  [html.includes("href=\"privacy.html\""), "privacy internal link"],
-  [html.includes("aria-hidden=\"true\">🍄"), "mushroom brand mark"],
-  [html.includes("Lisa has always loved the simple, creative parts of life."), "expanded About Lisa story"],
-  [css.includes("Palatino Linotype"), "readable decorative heading type"]
-];
-
-for (const [passed, label] of checks) {
-  if (!passed) throw new Error(`Missing required check: ${label}`);
-}
-
-const removedPhotos = ["plant-room.webp", "plant-table.webp", "plant-closeup.webp"];
-const publicSource = `${html}\n${css}\n${app}\n${productsSource}\n${adminHtml}\n${adminApp}`;
-for (const photo of removedPhotos) {
-  if (publicSource.includes(photo)) throw new Error(`Removed real photo is still referenced: ${photo}`);
-  try {
-    await access(path.join(root, "assets", photo));
-    throw new Error(`Removed real photo still exists in build: ${photo}`);
-  } catch (error) {
-    if (error instanceof Error && error.message.startsWith("Removed real photo")) throw error;
+import assert from "node:assert/strict";
+const root=path.resolve("dist");
+const required=["index.html","privacy.html","404.html","styles.css","app.js","collection.json","site-config.json","robots.txt","_headers","admin/index.html","assets/logo-cottagecore.webp","assets/logo-raccoon-shop.webp","assets/logo-woodland-badge.webp","assets/favicon.png"];
+for(const file of required) await access(path.join(root,file));
+const read=(name)=>readFile(path.join(root,name),"utf8");
+const [html,css,app,source,configText,robots,headers,admin]=await Promise.all(["index.html","styles.css","app.js","collection.json","site-config.json","robots.txt","_headers","admin/index.html"].map(read));
+const collection=JSON.parse(source), config=JSON.parse(configText);
+for(const part of ["The Collection","id=\"featured\"","class=\"product-grid photo-gallery\"","id=\"creation-dialog\"","id=\"about\"","id=\"facebook\"","Website by RedBald LLC","Lisa has always loved the simple, creative parts of life.","aria-label=\"Primary navigation\"","<main id=\"main\">","<footer class=\"site-footer\">","width=\"900\" height=\"900\"","href=\"privacy.html\""]) assert.ok(html.includes(part),"Missing: "+part);
+assert.ok(css.includes("object-fit:contain") && css.includes("Palatino Linotype"));
+assert.ok(app.includes("showModal()") && app.includes("collection.json") && app.includes("gallery-photo"));
+assert.ok(!/album-filter|status-filter|reset-filters|album-grid|href="#categories"/.test(html));
+assert.ok(!/albumFilter|statusFilter|renderAlbums/.test(app));
+assert.ok(html.includes("noindex") && admin.includes("noindex") && robots.includes("Disallow: /") && headers.toLowerCase().includes("x-robots-tag: noindex, nofollow"));
+assert.ok(config.mode==="portfolio" && config.facebookUrl.startsWith("https://www.facebook.com/marketplace/profile/"));
+assert.ok(html.includes(config.facebookUrl.replaceAll("&","&amp;")));
+assert.ok(!html.includes("href=\"admin/\""));
+assert.ok(!/purchaseUrl|checkoutUrl|add.to.cart/i.test(app+source));
+assert.ok(Array.isArray(collection.albums) && collection.albums.length >= 4);
+assert.ok(Array.isArray(collection.creations));
+const albumIds=new Set(collection.albums.map(a=>a.id));
+assert.equal(albumIds.size,collection.albums.length);
+const creationIds=new Set();
+assert.ok(collection.creations.length>0);
+for(const item of collection.creations){
+  assert.ok(typeof item.id==="string" && !creationIds.has(item.id)); creationIds.add(item.id);
+  assert.ok(albumIds.has(item.album) && item.album === "air-plants" && item.name && item.description);
+  assert.ok(["available","sold","not-for-sale","unconfirmed"].includes(item.status));
+  assert.equal(typeof item.demo,"boolean"); assert.equal(typeof item.featured,"boolean");
+  assert.ok(Array.isArray(item.photos));
+  if(!item.demo) assert.ok(item.photos.length>0);
+  for(const photo of item.photos){
+    assert.match(photo.src,/^assets\/creations\/[a-zA-Z0-9][a-zA-Z0-9_./-]*\.(webp|png|jpe?g)$/i);
+    assert.ok(!photo.src.includes("..") && typeof photo.alt==="string" && photo.alt.trim());
+    await access(path.join(root,photo.src));
   }
 }
-
-const robots = await readFile(path.join(root, "robots.txt"), "utf8");
-const headers = await readFile(path.join(root, "_headers"), "utf8");
-if (!robots.includes("Disallow: /")) throw new Error("robots.txt must block crawling");
-if (!headers.toLowerCase().includes("x-robots-tag: noindex, nofollow")) throw new Error("Cloudflare headers must preserve noindex and nofollow");
-
-const internalTargets = ["privacy.html", "admin/index.html"];
-for (const target of internalTargets) await access(path.join(root, target));
-
-const products = JSON.parse(productsSource);
-if (!Array.isArray(products) || products.length < 3) {
-  throw new Error("products.json must contain at least three demo listings");
+for(const photo of ["plant-room.webp","plant-table.webp","plant-closeup.webp"]){
+  assert.ok(!(html+css+app+source).includes(photo));
+  await assert.rejects(access(path.join(root,"assets",photo)));
 }
-
-if (products.some((product) => "image" in product || "alt" in product)) throw new Error("Demo products must use illustrated placeholders, not photo fields");
-
-console.log(`All checks passed. ${requiredFiles.length} files and ${checks.length} site requirements verified.`);
+for(const file of ["products.json","admin/admin.js","admin/admin.css"]) await assert.rejects(access(path.join(root,file)));
+console.log("Portfolio checks passed: "+required.length+" required files, album and creation data, links, staging controls, and photo rules.");

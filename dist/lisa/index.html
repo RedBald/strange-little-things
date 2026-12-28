@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>Lisa’s Gallery | Strange Little Things</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/lisa/editor.css">
+  <script src="/lisa/editor.js" type="module"></script>
+</head>
+<body>
+  <main class="editor">
+    <h1>Lisa’s Gallery</h1>
+    <p id="editor-status" role="status" aria-live="polite">Opening your private gallery…</p>
+    <section id="editor" hidden aria-label="Gallery controls">
+      <div class="editor-actions">
+        <button id="add-photo" class="button button-primary" type="button">Add Photo</button>
+        <input id="photo-input" type="file" accept="image/*" hidden>
+        <button id="publish" class="button button-primary" type="button" disabled>Publish</button>
+      </div>
+      <img id="selected-photo" alt="Photo selected to publish" hidden>
+      <div id="editor-gallery" class="editor-gallery" aria-label="Published photos"></div>
+    </section>
+    <dialog id="remove-dialog" class="editor-dialog" aria-labelledby="remove-title" aria-describedby="remove-description">
+      <h2 id="remove-title">Remove this photo?</h2>
+      <p id="remove-description"></p>
+      <p id="remove-error" role="status"></p>
+      <form method="dialog" class="editor-actions">
+        <button class="button button-secondary" id="keep-photo" autofocus>Keep Photo</button>
+        <button class="button button-primary" id="confirm-remove" type="button">Remove Photo</button>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>
