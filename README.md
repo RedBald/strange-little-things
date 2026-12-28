@@ -1,53 +1,31 @@
-# Strange Little Things Demo Site
+# Strange Little Things portfolio
 
-A complete static staging site for **StrangeLittleThings.com**.
+A static Cloudflare Pages portfolio for Lisa's creations. The original approved woodland artwork, lavender and pink palette, layout, and About Lisa section are retained. No online sales, checkout, or payment handling is enabled.
 
-## What is included
+## Run locally
+Requires Node.js 20 or newer.
 
-- Responsive landing page
-- Three approved Strange Little Things graphics
-- Decorative, accessible product placeholders with no product photography
-- JSON-driven demo product grid
-- Facebook link placeholder
-- Browser-only demo product manager at `/admin/`
-- Draft privacy page and accessible 404 page
-- Staging noindex controls
-- Cloudflare security headers
-- No external packages, trackers, forms, databases, payments, or APIs
-
-## Local preview
-
-Install Node.js 20 or newer, then run:
-
-```bash
+```sh
 npm run dev
-```
-
-Open:
-
-```text
-http://localhost:8080
-```
-
-## Build and test
-
-```bash
 npm run check
 ```
 
-The deployable site is created in:
+Visit http://localhost:8080 for the local preview. The build copies src to dist.
 
-```text
-dist
-```
+## Update albums
+Edit src/collection.json. Each album has a unique id, name, description, motif and symbol. Each creation has a unique id, album id, name, description, status (available, sold, not-for-sale, unconfirmed), featured flag, demo flag, and photos array. Photos use { "src": "assets/creations/example.webp", "alt": "Descriptive alternative text" }. Only approved local photos should be added under src/assets/creations/. Empty photo arrays use decorative placeholders. The current entries use photos supplied by the owner. All current creations are marked sold at launch. No prices or unverified item links are published. Run npm run check and commit the rebuilt dist alongside source.
 
-## Easy content updates
+The supplied Marketplace profile is linked in the Facebook section. The site does not accept orders. Update both src/index.html and src/site-config.json if the URL changes.
 
-- `src/site-config.json` contains the Facebook URL and contact placeholder.
-- `src/products.json` contains the public demo listings.
-- `src/assets/` contains the three approved woodland-fantasy graphics and favicon.
-- `/admin/` is only a browser-only workflow demonstration. It does not publish.
+## Release safeguards
+Work in a branch and review a Cloudflare Pages preview before merging. Cloudflare Pages builds the public gallery from main. Preview builds retain their staging banner and noindex controls. The public build excludes the private editor assets, and its Pages Functions have no editor database binding. The public gallery does not enable checkout, analytics, customer accounts, or uploads.
 
-## Important
+The public collection intentionally displays a single photo-only gallery, with no category or status filters. Confirmed sold pieces carry a Sold badge on their main photo. Clicking a photo opens its name, description and known availability. All current pieces are air plants; album and status metadata remain available internally for future expansion.
 
-This is a noindex staging site. Do not connect payments, publish customer data, or connect production domains until the shop platform and policies are approved.
+## Lisa’s private preview editor
+
+Bookmark /lisa/ and sign in using Cloudflare Access’s emailed code. Add Photo chooses a photo and Publish adds it to the preview. Mark Sold adds a Sold badge and keeps it in the gallery. Remove Photo asks for confirmation and hides the photo from the gallery. The original remains in storage so an operator can restore it.
+
+The editor and its write API are restricted to the gallery-v1 branch alias. Cloudflare Access applies to /lisa/ and the editor’s private API routes. The Pages Function also validates the signed Access token and checks the editor email against an allowlist. Set EDITOR_ACCESS_ISSUER, EDITOR_ACCESS_AUD, and the comma-separated EDITOR_ACCESS_EMAILS in the preview environment. Keep the Access policy in sync with that allowlist.
+
+The preview uses a dedicated D1 database bound as LISA_GALLERY. Apply the SQL files in migrations/ to initialize a new database. Original photos stay in collection.json. Published photos and gallery edits live in D1. A successful editor page open creates one access event with the verified editor email. The preview calls the private gallery-access-alerts Worker through the LISA_ALERTS service binding. It sends the email to the configured owner address. Its schedule retries events that remain queued. It requires the D1 database, a restricted Email Sending binding, and the ALERT_FROM and ALERT_TO variables.

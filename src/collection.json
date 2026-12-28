@@ -1,0 +1,199 @@
+{
+  "albums": [
+    {
+      "id": "air-plants",
+      "name": "Air Plant Creations",
+      "description": "Little living treasures and their whimsical displays.",
+      "motif": "sprout",
+      "symbol": "❧"
+    },
+    {
+      "id": "succulents",
+      "name": "Succulent Creations",
+      "description": "Tiny gardens and lovely arrangements.",
+      "motif": "moon",
+      "symbol": "☘"
+    },
+    {
+      "id": "planters",
+      "name": "Handmade Planters",
+      "description": "Handmade homes for plants and little treasures.",
+      "motif": "mushroom",
+      "symbol": "✦"
+    },
+    {
+      "id": "curiosities",
+      "name": "Curious Little Things",
+      "description": "Whimsical decorations and other creative finds.",
+      "motif": "moon",
+      "symbol": "✧"
+    }
+  ],
+  "creations": [
+    {
+      "id": "mushroom-house",
+      "name": "Hand-Painted Mushroom House Planter",
+      "album": "air-plants",
+      "description": "A hand-painted yellow mushroom house with a teal cap, pink spots, miniature mushrooms and a purple and pink enhanced Tillandsia air plant.",
+      "status": "sold",
+      "featured": true,
+      "demo": false,
+      "photos": [
+        {
+          "src": "assets/creations/mushroom-house.webp",
+          "alt": "Purple and pink air plant in a teal and yellow mushroom house"
+        }
+      ]
+    },
+    {
+      "id": "fairy-house",
+      "name": "Hand-Painted Fairy House with Harrisii",
+      "album": "air-plants",
+      "description": "A purple fairy house planter with a white heart-patterned roof, colorful floral accents and a Harrisii Tillandsia with vibrant pink-tipped leaves.",
+      "status": "sold",
+      "featured": true,
+      "demo": false,
+      "photos": [
+        {
+          "src": "assets/creations/fairy-house.webp",
+          "alt": "Pink-tipped air plant in a white heart-patterned fairy house"
+        }
+      ]
+    },
+    {
+      "id": "streptophylla-hybrid",
+      "name": "Tillandsia Streptophylla Hybrid",
+      "album": "air-plants",
+      "description": "A green Tillandsia streptophylla hybrid with long, curling leaves and a developing pink and red flower spike.",
+      "status": "sold",
+      "featured": true,
+      "demo": false,
+      "photos": [
+        {
+          "src": "assets/creations/streptophylla-hybrid.webp",
+          "alt": "Green air plant with curling leaves and a central flower spike in a clear glass display"
+        }
+      ]
+    },
+    {
+      "id": "floral-cement-planter",
+      "name": "Floral Cement Planter with Harrisii",
+      "album": "air-plants",
+      "description": "A bright yellow floral planter with blue, purple, pink and orange raised flowers, paired with a silvery-green Harrisii Tillandsia.",
+      "status": "sold",
+      "featured": true,
+      "demo": false,
+      "photos": [
+        {
+          "src": "assets/creations/floral-cement-planter.webp",
+          "alt": "Silvery air plant in a yellow planter covered in colorful flowers"
+        }
+      ]
+    },
+    {
+      "id": "frog-flower-planter",
+      "name": "Ceramic Frog and Flower Planter",
+      "album": "air-plants",
+      "description": "A glossy green ceramic planter with a sculpted brown frog, floral details and a Tillandsia streptophylla with curly silver-green leaves.",
+      "status": "sold",
+      "featured": true,
+      "demo": false,
+      "photos": [
+        {
+          "src": "assets/creations/frog-flower-planter.webp",
+          "alt": "Curly silver-green air plant in a glossy green frog planter"
+        }
+      ]
+    },
+    {
+      "id": "brachycaulous-sea-urchin",
+      "name": "Tillandsia Brachycaulos in a Sea Urchin Shell",
+      "album": "air-plants",
+      "description": "A bright green Tillandsia with deep purple leaf tips, paired with a naturally textured white and gray sea urchin shell.",
+      "status": "sold",
+      "featured": true,
+      "demo": false,
+      "photos": [
+        {
+          "src": "assets/creations/brachycaulous-sea-urchin.webp",
+          "alt": "Green and burgundy air plant in a textured sea urchin shell"
+        }
+      ]
+    },
+    {
+      "id": "pink-hanging-air-plant",
+      "name": "Pink Air Plant in a Hanging Ring",
+      "album": "air-plants",
+      "description": "A silvery air plant with vivid pink leaves displayed in a black circular hanging holder.",
+      "status": "sold",
+      "featured": false,
+      "demo": false,
+      "photos": [
+        {
+          "src": "assets/creations/pink-hanging-air-plant.webp",
+          "alt": "Pink and silver air plant framed by a black hanging ring"
+        }
+      ]
+    },
+    {
+      "id": "fairy-garden-planter",
+      "name": "Fairy Garden Air Plant Display",
+      "album": "air-plants",
+      "description": "A pink and silver air plant in a colorful planter decorated with flowers, tiny doors and a purple heart.",
+      "status": "sold",
+      "featured": false,
+      "demo": false,
+      "photos": [
+        {
+          "src": "assets/creations/fairy-garden-planter.webp",
+          "alt": "Pink air plant in a blue and purple fairy garden planter"
+        }
+      ]
+    },
+    {
+      "id": "red-tipped-air-plant",
+      "name": "Red-Tipped Air Plant in a Sea Urchin Shell",
+      "album": "air-plants",
+      "description": "A red-tipped, silvery-green air plant displayed in a rounded, textured sea urchin shell.",
+      "status": "sold",
+      "featured": false,
+      "demo": false,
+      "photos": [
+        {
+          "src": "assets/creations/red-tipped-air-plant.webp",
+          "alt": "Red and silver air plant in a natural sea urchin shell"
+        }
+      ]
+    },
+    {
+      "id": "driftwood-air-plant",
+      "name": "Blooming Driftwood Air Plant Display",
+      "album": "air-plants",
+      "description": "A flowering air plant mounted on a piece of wood with decorative gold-colored wire and a spiral accent.",
+      "status": "sold",
+      "featured": false,
+      "demo": false,
+      "photos": [
+        {
+          "src": "assets/creations/driftwood-air-plant.webp",
+          "alt": "Flowering air plant mounted to wood with gold-colored wire"
+        }
+      ]
+    },
+    {
+      "id": "jellyfish-air-plant",
+      "name": "Sea Urchin Jellyfish Air Plant Display",
+      "album": "air-plants",
+      "description": "A suspended lavender-white sea urchin shell with trailing green air plant leaves that resemble a jellyfish.",
+      "status": "sold",
+      "featured": false,
+      "demo": false,
+      "photos": [
+        {
+          "src": "assets/creations/jellyfish-air-plant.webp",
+          "alt": "Hanging sea urchin shell with green trailing air plant leaves"
+        }
+      ]
+    }
+  ]
+}
