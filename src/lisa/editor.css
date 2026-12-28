@@ -59,7 +59,7 @@
 }
 
 .editor-card .button,
-.editor-card .gallery-badge {
+.editor-card .gallery-badge:not([hidden]) {
   position: static;
   display: inline-flex;
   margin: .5rem;
