@@ -38,7 +38,7 @@ function placeholder(album, name) {
 const editorPhotoPath = /^\/api\/gallery-editor\/photo\/lisa-[a-f0-9-]{36}$/;
 
 async function loadEditorGallery() {
-  if (location.hostname !== "gallery-v1.strange-little-things.pages.dev") return null;
+  if (!["gallery-v1.strange-little-things.pages.dev", "strangelittlethings.com"].includes(location.hostname)) return null;
   try {
     const response = await fetch("/api/gallery-editor/manifest", {
       cache: "no-store",
@@ -130,9 +130,14 @@ async function initialize() {
     creations = data.creations.slice().sort((a,b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
     if (edits) {
       const sold = new Set(edits.sold);
+      const unsold = new Set(edits.unsold);
       const hidden = new Set(edits.hidden);
       creations = creations.filter(item => !hidden.has(item.id))
-        .map(item => sold.has(item.id) ? {...item, status: "sold"} : item);
+        .map(item => {
+          if (sold.has(item.id)) return {...item, status: "sold"};
+          if (unsold.has(item.id)) return {...item, status: "available"};
+          return item;
+        });
       creations.unshift(...edits.photos.map(item => ({
         id: item.id,
         album: "air-plants",

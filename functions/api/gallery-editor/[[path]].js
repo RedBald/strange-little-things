@@ -1,4 +1,5 @@
 const previewOrigin = "https://gallery-v1.strange-little-things.pages.dev";
+const productionOrigin = "https://strangelittlethings.com";
 const photoLimit = 1_400_000;
 const photoPattern = /^lisa-[a-f0-9-]{36}$/;
 const originalPattern = /^[a-z0-9][a-z0-9-]{0,119}$/;
@@ -101,14 +102,26 @@ async function publish(request, db, now, id) {
   return reply(201, {id});
 }
 
-async function markSold(env, db, id, request) {
+async function setSold(env, db, id, request) {
+  let sold = 1;
+  if (request.headers.get("Content-Type") === "application/json") {
+    const bytes = await readLimited(request, 64);
+    if (!bytes) return reply(400);
+    try {
+      const update = JSON.parse(new TextDecoder().decode(bytes));
+      if (typeof update?.sold !== "boolean") return reply(400);
+      sold = Number(update.sold);
+    } catch {
+      return reply(400);
+    }
+  }
   if (photoPattern.test(id)) {
-    const result = await db.prepare("UPDATE editor_photos SET sold = 1 WHERE id = ?").bind(id).run();
+    const result = await db.prepare("UPDATE editor_photos SET sold = ? WHERE id = ?").bind(sold, id).run();
     return reply(result.meta.changes ? 204 : 404);
   }
   const exists = await originalExists(env, id, request);
   if (!exists) return reply(404);
-  await db.prepare("INSERT INTO editor_sold (id) VALUES (?) ON CONFLICT(id) DO NOTHING").bind(id).run();
+  await db.prepare("INSERT INTO editor_sold (id, sold) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET sold = excluded.sold").bind(id, sold).run();
   return reply(204);
 }
 
@@ -147,19 +160,20 @@ export async function onRequest(context) {
   const { request, env, params } = context;
   const url = new URL(request.url);
   const db = env.LISA_GALLERY;
-  if (url.origin !== previewOrigin || !db) return reply(404);
+  if ((url.origin !== previewOrigin && url.origin !== productionOrigin) || !db) return reply(404);
 
   const path = params.path ?? [];
   const [route, id] = path;
   if (request.method === "GET" && route === "manifest" && path.length === 1) {
     const [photos, sold, hidden] = await db.batch([
       db.prepare("SELECT id, sold FROM editor_photos WHERE id NOT IN (SELECT id FROM editor_hidden) ORDER BY created_at DESC, id DESC"),
-      db.prepare("SELECT id FROM editor_sold"),
+      db.prepare("SELECT id, sold FROM editor_sold"),
       db.prepare("SELECT id FROM editor_hidden WHERE id NOT IN (SELECT id FROM editor_photos)"),
     ]);
     return reply(200, {
       photos: photos.results,
-      sold: sold.results.map(row => row.id),
+      sold: sold.results.filter(row => row.sold).map(row => row.id),
+      unsold: sold.results.filter(row => !row.sold).map(row => row.id),
       hidden: hidden.results.map(row => row.id),
     });
   }
@@ -179,7 +193,7 @@ export async function onRequest(context) {
   }
 
   const now = Math.floor(Date.now() / 1000);
-  if (request.method === "POST" && request.headers.get("Origin") !== previewOrigin) return reply(403);
+  if (request.method === "POST" && request.headers.get("Origin") !== url.origin) return reply(403);
   const editorEmail = await verifiedEditorEmail(request, env, now);
   if (!editorEmail) return reply(401);
   if (request.method === "POST" && route === "session" && path.length === 1) {
@@ -189,7 +203,7 @@ export async function onRequest(context) {
     return reply(204);
   }
   if (request.method === "POST" && route === "publish" && path.length === 2) return publish(request, db, now, id);
-  if (request.method === "POST" && route === "sold" && path.length === 2) return markSold(env, db, id, request);
+  if (request.method === "POST" && route === "sold" && path.length === 2) return setSold(env, db, id, request);
   if (request.method === "POST" && route === "remove" && path.length === 2) return removePhoto(env, db, id, request, now);
   return reply(404);
 }

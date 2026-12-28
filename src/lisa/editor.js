@@ -1,5 +1,7 @@
 const endpoint = "/api/gallery-editor";
 const previewHost = "gallery-v1.strange-little-things.pages.dev";
+const productionHost = "strangelittlethings.com";
+const gallery = location.hostname === productionHost ? "live gallery" : "preview gallery";
 const status = document.querySelector("#editor-status");
 const editor = document.querySelector("#editor");
 const add = document.querySelector("#add-photo");
@@ -34,13 +36,14 @@ async function refreshGallery() {
     fetch(endpoint + "/manifest", {cache: "no-store"}).then(response => response.json()),
   ]);
   const sold = new Set(edits.sold);
+  const unsold = new Set(edits.unsold);
   const hidden = new Set(edits.hidden);
   const items = [
     ...edits.photos.map(row => ({
       ...row, name: "Air plant arrangement", src: endpoint + "/photo/" + row.id,
     })),
     ...base.creations.filter(item => item.photos.length && !hidden.has(item.id)).map(item => ({
-      id: item.id, name: item.name, src: "/" + item.photos[0].src, sold: item.status === "sold" || sold.has(item.id),
+      id: item.id, name: item.name, src: "/" + item.photos[0].src, sold: sold.has(item.id) || (item.status === "sold" && !unsold.has(item.id)),
     })),
   ];
 
@@ -52,36 +55,34 @@ async function refreshGallery() {
     image.alt = item.name;
     image.loading = "lazy";
     card.append(image);
-    if (item.sold) {
-      const badge = document.createElement("span");
-      badge.className = "gallery-badge";
-      badge.textContent = "Sold";
-      card.append(badge);
-    } else {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "button button-secondary";
-      button.textContent = "Mark Sold";
-      button.setAttribute("aria-label", "Mark Sold: " + item.name);
-      button.addEventListener("click", async () => {
-        button.disabled = true;
-        try {
-          const response = await post("/sold/" + item.id);
-          if (!response.ok) throw Error();
-          const badge = document.createElement("span");
-          badge.className = "gallery-badge";
-          badge.textContent = "Sold";
-          badge.tabIndex = -1;
-          button.replaceWith(badge);
-          badge.focus();
-          say("Marked sold.");
-        } catch {
-          button.disabled = false;
-          say("Couldn’t mark this sold. Please try again.");
-        }
-      });
-      card.append(button);
+    const saleButton = document.createElement("button");
+    saleButton.type = "button";
+    saleButton.className = "button button-secondary";
+    function renderAvailability() {
+      saleButton.textContent = item.sold ? "Mark Unsold" : "Mark Sold";
+      saleButton.setAttribute("aria-label", saleButton.textContent + ": " + item.name);
+      badge.hidden = !item.sold;
     }
+    const badge = document.createElement("span");
+    badge.className = "gallery-badge";
+    badge.textContent = "Sold";
+    renderAvailability();
+    saleButton.addEventListener("click", async () => {
+      saleButton.disabled = true;
+      const sold = !item.sold;
+      try {
+        const response = await post("/sold/" + item.id, JSON.stringify({sold}), "application/json");
+        if (!response.ok) throw Error();
+        item.sold = sold;
+        renderAvailability();
+        say(sold ? "Marked sold." : "Marked unsold.");
+      } catch {
+        say("Couldn’t update the sold status. Please try again.");
+      } finally {
+        saleButton.disabled = false;
+      }
+    });
+    card.append(badge, saleButton);
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "button button-secondary";
@@ -89,7 +90,7 @@ async function refreshGallery() {
     remove.setAttribute("aria-label", "Remove Photo: " + item.name);
     remove.addEventListener("click", () => {
       removal = {item, card};
-      removeDescription.textContent = item.name + " will be taken off the preview gallery.";
+      removeDescription.textContent = item.name + " will be taken off the " + gallery + ".";
       removeError.textContent = "";
       removeDialog.showModal();
     });
@@ -120,7 +121,7 @@ confirmRemove.addEventListener("click", async () => {
       ?? add;
     card.remove();
     next.focus();
-    say("Photo removed from the preview.");
+    say("Photo removed from the " + gallery + ".");
   } catch {
     removeError.textContent = "Couldn’t remove the photo. Please try again.";
   } finally {
@@ -192,7 +193,7 @@ publish.addEventListener("click", async () => {
     const response = await post("/publish/" + draft.id, draft.blob, "image/jpeg");
     if (!response.ok) throw Error();
     clearDraft();
-    say("Photo published to the preview.");
+    say("Photo published to the " + gallery + ".");
     await refreshGallery().catch(() => say("Photo published. Reload to see it here."));
   } catch {
     publish.disabled = false;
@@ -204,7 +205,7 @@ publish.addEventListener("click", async () => {
 
 async function start() {
   if (location.hash) history.replaceState(null, "", location.pathname);
-  if (location.hostname !== previewHost) {
+  if (location.hostname !== previewHost && location.hostname !== productionHost) {
     say("This page is available on the gallery preview.");
     return;
   }
