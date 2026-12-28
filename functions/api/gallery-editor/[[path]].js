@@ -98,12 +98,31 @@ async function markSold(env, db, id, request) {
     const result = await db.prepare("UPDATE editor_photos SET sold = 1 WHERE id = ?").bind(id).run();
     return reply(result.meta.changes ? 204 : 404);
   }
-  if (!originalPattern.test(id)) return reply(404);
-  const response = await env.ASSETS.fetch(new Request(new URL("/collection.json", request.url)));
-  if (!response.ok) return reply(503);
-  const { creations } = await response.json();
-  if (!creations.some(item => item.id === id && item.photos.length)) return reply(404);
+  const exists = await originalExists(env, id, request);
+  if (!exists) return reply(404);
   await db.prepare("INSERT INTO editor_sold (id) VALUES (?) ON CONFLICT(id) DO NOTHING").bind(id).run();
+  return reply(204);
+}
+
+async function originalExists(env, id, request) {
+  if (!originalPattern.test(id)) return false;
+  const response = await env.ASSETS.fetch(new Request(new URL("/collection.json", request.url)));
+  if (!response.ok) throw new Error("The original collection could not be read.");
+  const { creations } = await response.json();
+  return creations.some(item => item.id === id && item.photos.length);
+}
+
+async function removePhoto(env, db, id, request, now) {
+  if (photoPattern.test(id)) {
+    const result = await db.prepare(
+      "INSERT INTO editor_hidden (id, removed_at) SELECT id, ? FROM editor_photos WHERE id = ? ON CONFLICT(id) DO NOTHING"
+    ).bind(now, id).run();
+    if (result.meta.changes) return reply(204);
+    const alreadyRemoved = await db.prepare("SELECT 1 AS removed FROM editor_hidden WHERE id = ?").bind(id).first();
+    return reply(alreadyRemoved ? 204 : 404);
+  }
+  if (!await originalExists(env, id, request)) return reply(404);
+  await db.prepare("INSERT INTO editor_hidden (id, removed_at) VALUES (?, ?) ON CONFLICT(id) DO NOTHING").bind(id, now).run();
   return reply(204);
 }
 
@@ -115,19 +134,26 @@ export async function onRequest({ request, env, params }) {
   const path = params.path ?? [];
   const [route, id] = path;
   if (request.method === "GET" && route === "manifest" && path.length === 1) {
-    const [photos, sold] = await db.batch([
-      db.prepare("SELECT id, sold FROM editor_photos ORDER BY created_at DESC, id DESC"),
+    const [photos, sold, hidden] = await db.batch([
+      db.prepare("SELECT id, sold FROM editor_photos WHERE id NOT IN (SELECT id FROM editor_hidden) ORDER BY created_at DESC, id DESC"),
       db.prepare("SELECT id FROM editor_sold"),
+      db.prepare("SELECT id FROM editor_hidden WHERE id NOT IN (SELECT id FROM editor_photos)"),
     ]);
-    return reply(200, { photos: photos.results, sold: sold.results.map(row => row.id) });
+    return reply(200, {
+      photos: photos.results,
+      sold: sold.results.map(row => row.id),
+      hidden: hidden.results.map(row => row.id),
+    });
   }
   if (request.method === "GET" && route === "photo" && path.length === 2 && photoPattern.test(id)) {
-    const row = await db.prepare("SELECT image FROM editor_photos WHERE id = ?").bind(id).first();
+    const row = await db.prepare(
+      "SELECT image FROM editor_photos WHERE id = ? AND id NOT IN (SELECT id FROM editor_hidden)"
+    ).bind(id).first();
     if (!row) return reply(404);
     return new Response(new Uint8Array(row.image), {
       headers: {
         "Content-Type": "image/jpeg",
-        "Cache-Control": "public, max-age=3600, immutable",
+        "Cache-Control": "no-store",
         "X-Robots-Tag": "noindex, nofollow, noarchive",
         "X-Content-Type-Options": "nosniff",
       }
@@ -141,5 +167,6 @@ export async function onRequest({ request, env, params }) {
   if (request.method === "GET" && route === "session" && path.length === 1) return reply(204);
   if (request.method === "POST" && route === "publish" && path.length === 2) return publish(request, db, now, id);
   if (request.method === "POST" && route === "sold" && path.length === 2) return markSold(env, db, id, request);
+  if (request.method === "POST" && route === "remove" && path.length === 2) return removePhoto(env, db, id, request, now);
   return reply(404);
 }

@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS editor_hidden (
+  id TEXT PRIMARY KEY,
+  removed_at INTEGER NOT NULL
+);

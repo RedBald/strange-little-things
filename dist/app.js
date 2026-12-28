@@ -130,7 +130,9 @@ async function initialize() {
     creations = data.creations.slice().sort((a,b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
     if (edits) {
       const sold = new Set(edits.sold);
-      creations = creations.map(item => sold.has(item.id) ? {...item, status: "sold"} : item);
+      const hidden = new Set(edits.hidden);
+      creations = creations.filter(item => !hidden.has(item.id))
+        .map(item => sold.has(item.id) ? {...item, status: "sold"} : item);
       creations.unshift(...edits.photos.map(item => ({
         id: item.id,
         album: "air-plants",
