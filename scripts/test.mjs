@@ -12,7 +12,15 @@ assert.ok(css.includes("object-fit:contain") && css.includes("Palatino Linotype"
 assert.ok(app.includes("showModal()") && app.includes("collection.json") && app.includes("gallery-photo"));
 assert.ok(!/album-filter|status-filter|reset-filters|album-grid|href="#categories"/.test(html));
 assert.ok(!/albumFilter|statusFilter|renderAlbums/.test(app));
-assert.ok(html.includes("noindex") && admin.includes("noindex") && robots.includes("Disallow: /") && headers.toLowerCase().includes("x-robots-tag: noindex, nofollow"));
+assert.ok(admin.includes("noindex"));
+if (process.env.CF_PAGES_BRANCH === "main") {
+  assert.ok(!html.includes("noindex") && !html.includes("Staging garden"));
+  assert.ok(robots.includes("Allow: /\n") && !headers.toLowerCase().includes("x-robots-tag"));
+  await assert.rejects(access(path.join(root, "lisa/index.html")));
+} else {
+  assert.ok(html.includes("noindex") && robots.includes("Disallow: /\n") && headers.toLowerCase().includes("x-robots-tag: noindex, nofollow"));
+  await access(path.join(root, "lisa/index.html"));
+}
 assert.ok(config.mode==="portfolio" && config.facebookUrl.startsWith("https://www.facebook.com/marketplace/profile/"));
 assert.ok(html.includes(config.facebookUrl.replaceAll("&","&amp;")));
 assert.ok(!html.includes("href=\"admin/\""));
