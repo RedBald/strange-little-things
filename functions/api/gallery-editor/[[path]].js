@@ -35,29 +35,34 @@ async function accessKeys(issuer, kid) {
   return cachedKeys.find(key => key.kid === kid && key.kty === "RSA");
 }
 
-async function allowedEditor(request, env, now) {
+async function verifiedEditorEmail(request, env, now) {
   const assertion = request.headers.get("Cf-Access-Jwt-Assertion");
-  const { EDITOR_ACCESS_ISSUER: issuer, EDITOR_ACCESS_AUD: audience, EDITOR_ACCESS_EMAIL: email } = env;
-  if (!assertion || assertion.length > 8192 || !issuer || !audience || !email) return false;
+  const { EDITOR_ACCESS_ISSUER: issuer, EDITOR_ACCESS_AUD: audience } = env;
+  const emails = (env.EDITOR_ACCESS_EMAILS ?? env.EDITOR_ACCESS_EMAIL ?? "").split(",")
+    .map(email => email.trim().toLowerCase()).filter(Boolean);
+  if (!assertion || assertion.length > 8192 || !issuer || !audience || !emails.length) return null;
   const match = /^([\w-]+)\.([\w-]+)\.([\w-]+)$/.exec(assertion);
-  if (!match) return false;
+  if (!match) return null;
   try {
     const decoder = new TextDecoder();
     const header = JSON.parse(decoder.decode(decodeSegment(match[1])));
     const claims = JSON.parse(decoder.decode(decodeSegment(match[2])));
-    if (header.alg !== "RS256" || typeof header.kid !== "string") return false;
-    if (claims.iss !== issuer || !Array.isArray(claims.aud) || !claims.aud.includes(audience)) return false;
-    if (typeof claims.email !== "string" || claims.email.toLowerCase() !== email.toLowerCase()) return false;
-    if (typeof claims.exp !== "number" || claims.exp <= now || (claims.nbf !== undefined && (typeof claims.nbf !== "number" || claims.nbf > now))) return false;
+    if (header.alg !== "RS256" || typeof header.kid !== "string") return null;
+    if (claims.iss !== issuer || !Array.isArray(claims.aud) || !claims.aud.includes(audience)) return null;
+    if (typeof claims.email !== "string") return null;
+    const email = claims.email.toLowerCase();
+    if (!emails.includes(email)) return null;
+    if (typeof claims.exp !== "number" || claims.exp <= now || (claims.nbf !== undefined && (typeof claims.nbf !== "number" || claims.nbf > now))) return null;
     const jwk = await accessKeys(issuer, header.kid);
-    if (!jwk) return false;
+    if (!jwk) return null;
     const algorithm = {name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"};
     const key = await crypto.subtle.importKey("jwk", jwk, algorithm, false, ["verify"]);
-    return await crypto.subtle.verify(
+    const verified = await crypto.subtle.verify(
       algorithm, key, decodeSegment(match[3]), new TextEncoder().encode(match[1] + "." + match[2])
     );
+    return verified ? email : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -175,9 +180,11 @@ export async function onRequest(context) {
 
   const now = Math.floor(Date.now() / 1000);
   if (request.method === "POST" && request.headers.get("Origin") !== previewOrigin) return reply(403);
-  if (!await allowedEditor(request, env, now)) return reply(401);
+  const editorEmail = await verifiedEditorEmail(request, env, now);
+  if (!editorEmail) return reply(401);
   if (request.method === "POST" && route === "session" && path.length === 1) {
-    await db.prepare("INSERT INTO editor_access_events (accessed_at) VALUES (?)").bind(now).run();
+    await db.prepare("INSERT INTO editor_access_events (accessed_at, actor_email) VALUES (?, ?)")
+      .bind(now, editorEmail).run();
     if (env.LISA_ALERTS) context.waitUntil(notifyEditorAccess(env));
     return reply(204);
   }
