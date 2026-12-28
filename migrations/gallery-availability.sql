@@ -1,0 +1,1 @@
+ALTER TABLE editor_sold ADD COLUMN sold INTEGER NOT NULL DEFAULT 1 CHECK (sold IN (0, 1));

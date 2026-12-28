@@ -18,14 +18,14 @@ Edit src/collection.json. Each album has a unique id, name, description, motif a
 The supplied Marketplace profile is linked in the Facebook section. The site does not accept orders. Update both src/index.html and src/site-config.json if the URL changes.
 
 ## Release safeguards
-Work in a branch and review a Cloudflare Pages preview before merging. Cloudflare Pages builds the public gallery from main. Preview builds retain their staging banner and noindex controls. The public build excludes the private editor assets, and its Pages Functions have no editor database binding. The public gallery does not enable checkout, analytics, customer accounts, or uploads.
+Work in a branch and review a Cloudflare Pages preview before merging. Cloudflare Pages builds the public gallery from main. Preview builds retain their staging banner and noindex controls. The live editor uses its own Access application and D1 database. Configure both before enabling live publishing. The public gallery does not enable checkout, analytics, customer accounts, or uploads.
 
 The public collection intentionally displays a single photo-only gallery, with no category or status filters. Confirmed sold pieces carry a Sold badge on their main photo. Clicking a photo opens its name, description and known availability. All current pieces are air plants; album and status metadata remain available internally for future expansion.
 
-## Lisa’s private preview editor
+## Private gallery editors
 
-Bookmark /lisa/ and sign in using Cloudflare Access’s emailed code. Add Photo chooses a photo and Publish adds it to the preview. Mark Sold adds a Sold badge and keeps it in the gallery. Remove Photo asks for confirmation and hides the photo from the gallery. The original remains in storage so an operator can restore it.
+Bookmark /lisa/ on the site you intend to edit and sign in using Cloudflare Access’s emailed code. Add Photo chooses a photo and Publish adds it to that site’s gallery. Mark Sold and Mark Unsold change the badge on the same gallery. Remove Photo asks for confirmation and hides the photo from the gallery. The original remains in storage so an operator can restore it.
 
-The editor and its write API are restricted to the gallery-v1 branch alias. Cloudflare Access applies to /lisa/ and the editor’s private API routes. The Pages Function also validates the signed Access token and checks the editor email against an allowlist. Set EDITOR_ACCESS_ISSUER, EDITOR_ACCESS_AUD, and the comma-separated EDITOR_ACCESS_EMAILS in the preview environment. Keep the Access policy in sync with that allowlist.
+The editor and its write API are restricted to the gallery-v1 branch alias and strangelittlethings.com. Each environment uses its own database and Access audience. Cloudflare Access applies to /lisa/ and the editor’s private API routes. The Pages Function also validates the signed Access token and checks the editor email against an allowlist. Set EDITOR_ACCESS_ISSUER, EDITOR_ACCESS_AUD, and the comma-separated EDITOR_ACCESS_EMAILS in each Pages environment. Keep the Access policy in sync with that allowlist.
 
 The preview uses a dedicated D1 database bound as LISA_GALLERY. Apply the SQL files in migrations/ to initialize a new database. Original photos stay in collection.json. Published photos and gallery edits live in D1. A successful editor page open creates one access event with the verified editor email. The preview calls the private gallery-access-alerts Worker through the LISA_ALERTS service binding. It sends the email to the configured owner address. Its schedule retries events that remain queued. It requires the D1 database, a restricted Email Sending binding, and the ALERT_FROM and ALERT_TO variables.
