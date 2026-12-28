@@ -16,11 +16,11 @@ assert.ok(admin.includes("noindex"));
 if (process.env.CF_PAGES_BRANCH === "main") {
   assert.ok(!html.includes("noindex") && !html.includes("Staging garden"));
   assert.ok(robots.includes("Allow: /\n") && !headers.toLowerCase().includes("x-robots-tag"));
-  await assert.rejects(access(path.join(root, "lisa/index.html")));
+  assert.ok(robots.includes("Disallow: /lisa/"));
 } else {
   assert.ok(html.includes("noindex") && robots.includes("Disallow: /\n") && headers.toLowerCase().includes("x-robots-tag: noindex, nofollow"));
-  await access(path.join(root, "lisa/index.html"));
 }
+await access(path.join(root, "lisa/index.html"));
 assert.ok(config.mode==="portfolio" && config.facebookUrl.startsWith("https://www.facebook.com/marketplace/profile/"));
 assert.ok(html.includes(config.facebookUrl.replaceAll("&","&amp;")));
 assert.ok(!html.includes("href=\"admin/\""));
