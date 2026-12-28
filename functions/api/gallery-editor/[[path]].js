@@ -1,8 +1,5 @@
 const previewOrigin = "https://gallery-v1.strange-little-things.pages.dev";
-const sessionCookie = "__Host-slt-editor";
-const sessionLifetime = 90 * 24 * 60 * 60;
 const photoLimit = 1_400_000;
-const tokenPattern = /^[a-f0-9]{64}$/;
 const photoPattern = /^lisa-[a-f0-9-]{36}$/;
 const originalPattern = /^[a-z0-9][a-z0-9-]{0,119}$/;
 
@@ -18,44 +15,50 @@ function reply(status, body, extraHeaders) {
   return new Response(body === undefined ? null : JSON.stringify(body), { status, headers });
 }
 
-function hex(bytes) {
-  return Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+let cachedKeys;
+let cacheExpires = 0;
+
+function decodeSegment(segment) {
+  return Uint8Array.from(atob(segment.replaceAll("-", "+").replaceAll("_", "/")), char => char.charCodeAt(0));
 }
 
-async function digest(token) {
-  return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))));
-}
-
-async function hasSession(request, db, now) {
-  const cookie = request.headers.get("Cookie")?.split(/;\s*/).find(part => part.startsWith(sessionCookie + "="));
-  const token = cookie?.slice(sessionCookie.length + 1);
-  if (!token || !tokenPattern.test(token)) return false;
-  const row = await db.prepare("SELECT 1 AS valid FROM editor_invites WHERE session_hash = ? AND session_expires > ?")
-    .bind(await digest(token), now).first();
-  return row?.valid === 1;
-}
-
-async function activate(request, db, now) {
-  const length = Number(request.headers.get("Content-Length"));
-  if (length > 512) return reply(400);
-  const body = await readLimited(request, 512);
-  if (!body) return reply(400);
-  let token;
-  try {
-    token = JSON.parse(new TextDecoder().decode(body)).token;
-  } catch {
-    return reply(400);
+async function accessKeys(issuer, kid) {
+  if (!cachedKeys || Date.now() >= cacheExpires) {
+    const response = await fetch(issuer + "/cdn-cgi/access/certs");
+    if (!response.ok) return undefined;
+    const payload = await response.json();
+    if (!Array.isArray(payload.keys)) return undefined;
+    cachedKeys = payload.keys;
+    const maxAge = /(?:^|,\s*)max-age=(\d+)/i.exec(response.headers.get("Cache-Control") ?? "");
+    cacheExpires = Date.now() + Math.min(Number(maxAge?.[1] ?? "300"), 3600) * 1000;
   }
-  if (typeof token !== "string" || !tokenPattern.test(token)) return reply(401);
+  return cachedKeys.find(key => key.kid === kid && key.kty === "RSA");
+}
 
-  const session = hex(crypto.getRandomValues(new Uint8Array(32)));
-  const row = await db.prepare(
-    "UPDATE editor_invites SET session_hash = ?, session_expires = ? WHERE token_hash = ? AND session_hash IS NULL AND expires > ? RETURNING token_hash"
-  ).bind(await digest(session), now + sessionLifetime, await digest(token), now).first();
-  if (!row) return reply(401);
-  return reply(204, undefined, {
-    "Set-Cookie": sessionCookie + "=" + session + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + sessionLifetime,
-  });
+async function allowedEditor(request, env, now) {
+  const assertion = request.headers.get("Cf-Access-Jwt-Assertion");
+  const { EDITOR_ACCESS_ISSUER: issuer, EDITOR_ACCESS_AUD: audience, EDITOR_ACCESS_EMAIL: email } = env;
+  if (!assertion || assertion.length > 8192 || !issuer || !audience || !email) return false;
+  const match = /^([\w-]+)\.([\w-]+)\.([\w-]+)$/.exec(assertion);
+  if (!match) return false;
+  try {
+    const decoder = new TextDecoder();
+    const header = JSON.parse(decoder.decode(decodeSegment(match[1])));
+    const claims = JSON.parse(decoder.decode(decodeSegment(match[2])));
+    if (header.alg !== "RS256" || typeof header.kid !== "string") return false;
+    if (claims.iss !== issuer || !Array.isArray(claims.aud) || !claims.aud.includes(audience)) return false;
+    if (typeof claims.email !== "string" || claims.email.toLowerCase() !== email.toLowerCase()) return false;
+    if (typeof claims.exp !== "number" || claims.exp <= now || (claims.nbf !== undefined && (typeof claims.nbf !== "number" || claims.nbf > now))) return false;
+    const jwk = await accessKeys(issuer, header.kid);
+    if (!jwk) return false;
+    const algorithm = {name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"};
+    const key = await crypto.subtle.importKey("jwk", jwk, algorithm, false, ["verify"]);
+    return await crypto.subtle.verify(
+      algorithm, key, decodeSegment(match[3]), new TextEncoder().encode(match[1] + "." + match[2])
+    );
+  } catch {
+    return false;
+  }
 }
 
 async function readLimited(request, limit) {
@@ -162,9 +165,11 @@ export async function onRequest({ request, env, params }) {
 
   const now = Math.floor(Date.now() / 1000);
   if (request.method === "POST" && request.headers.get("Origin") !== previewOrigin) return reply(403);
-  if (request.method === "POST" && route === "activate" && path.length === 1) return activate(request, db, now);
-  if (!await hasSession(request, db, now)) return reply(401);
-  if (request.method === "GET" && route === "session" && path.length === 1) return reply(204);
+  if (!await allowedEditor(request, env, now)) return reply(401);
+  if (request.method === "POST" && route === "session" && path.length === 1) {
+    await db.prepare("INSERT INTO editor_access_events (accessed_at) VALUES (?)").bind(now).run();
+    return reply(204);
+  }
   if (request.method === "POST" && route === "publish" && path.length === 2) return publish(request, db, now, id);
   if (request.method === "POST" && route === "sold" && path.length === 2) return markSold(env, db, id, request);
   if (request.method === "POST" && route === "remove" && path.length === 2) return removePhoto(env, db, id, request, now);

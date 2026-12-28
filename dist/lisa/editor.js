@@ -203,19 +203,15 @@ publish.addEventListener("click", async () => {
 });
 
 async function start() {
-  const token = new URLSearchParams(location.hash.slice(1)).get("setup");
-  if (token) history.replaceState(null, "", location.pathname);
+  if (location.hash) history.replaceState(null, "", location.pathname);
   if (location.hostname !== previewHost) {
     say("This page is available on the gallery preview.");
     return;
   }
   try {
-    let session = await fetch(endpoint + "/session", {cache: "no-store"});
-    if (!session.ok && token) {
-      session = await post("/activate", JSON.stringify({token}), "application/json");
-    }
+    const session = await post("/session");
     if (!session.ok) {
-      say(token ? "This setup link has expired or has already been used." : "Open your private setup link on this phone.");
+      say("Couldn’t verify your sign-in. Reopen this page to try again.");
       return;
     }
     editor.hidden = false;
