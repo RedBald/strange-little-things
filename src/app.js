@@ -85,8 +85,15 @@ dialog.addEventListener("close", () => { lastTrigger?.focus(); lastTrigger = nul
 function creationCard(item) {
   const button = element("button", "gallery-photo");
   button.type = "button";
-  button.setAttribute("aria-label", "View photo and details: " + item.name);
+  const sold = item.status === "sold";
+  const label = "View photo and details: " + item.name;
+  button.setAttribute("aria-label", sold ? label + " (" + statusLabel(item) + ")" : label);
   button.append(imageFor(item));
+  if (sold) {
+    const badge = element("span", "gallery-badge", statusLabel(item));
+    badge.setAttribute("aria-hidden", "true");
+    button.append(badge);
+  }
   button.addEventListener("click", () => openCreation(item, button));
   return button;
 }
