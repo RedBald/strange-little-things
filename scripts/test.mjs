@@ -10,6 +10,7 @@ const collection=JSON.parse(source), config=JSON.parse(configText);
 for(const part of ["The Collection","id=\"featured\"","class=\"product-grid photo-gallery\"","id=\"creation-dialog\"","id=\"about\"","id=\"facebook\"","Website by RedBald LLC","Lisa has always loved the simple, creative parts of life.","aria-label=\"Primary navigation\"","<main id=\"main\">","<footer class=\"site-footer\">","width=\"900\" height=\"900\"","href=\"privacy.html\""]) assert.ok(html.includes(part),"Missing: "+part);
 assert.ok(css.includes("object-fit:contain") && css.includes("Palatino Linotype"));
 assert.ok(app.includes("showModal()") && app.includes("collection.json") && app.includes("gallery-photo"));
+for (const label of ["All", "Not sold", "Sold", "Load more"]) assert.ok(html.includes(">" + label + "</button>"));
 assert.ok(!/album-filter|status-filter|reset-filters|album-grid|href="#categories"/.test(html));
 assert.ok(!/albumFilter|statusFilter|renderAlbums/.test(app));
 assert.ok(admin.includes("noindex"));

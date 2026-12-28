@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://strangelittlethings.com/">
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="preload" href="assets/logo-cottagecore.webp" as="image" type="image/webp">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=gallery-filters">
   <title>Strange Little Things | Air Plants, Succulents & Curious Creations</title>
 </head>
 <body>
@@ -31,8 +31,16 @@
     </section>
     <section id="featured" class="section" aria-labelledby="featured-title">
       <div class="section-heading"><div><p class="eyebrow">Gathered from the glade</p><h2 id="featured-title">The Collection</h2></div><p>A little collection of Lisa’s air plants and the imaginative ways she displays them.</p></div>
+      <div id="gallery-filters" class="gallery-filters" role="group" aria-label="Filter the collection" hidden>
+        <button type="button" class="button button-secondary" data-status="all" aria-pressed="true">All</button>
+        <button type="button" class="button button-secondary" data-status="not-sold" aria-pressed="false">Not sold</button>
+        <button type="button" class="button button-secondary" data-status="sold" aria-pressed="false">Sold</button>
+      </div>
       <p id="collection-count" class="sr-only" role="status">Loading the collection…</p>
       <div id="product-grid" class="product-grid photo-gallery"></div>
+      <div class="gallery-more">
+        <button type="button" id="gallery-more" class="button button-secondary" aria-controls="product-grid" hidden>Load more</button>
+      </div>
       <noscript><p>Enable JavaScript to browse the interactive collection.</p></noscript>
       <dialog id="creation-dialog" class="creation-dialog" aria-labelledby="dialog-title">
         <div class="dialog-inner">
@@ -61,6 +69,6 @@
     <section id="facebook" class="section social-section" aria-labelledby="facebook-title"><img class="social-art" src="assets/logo-woodland-badge.webp" alt="Strange Little Things raccoon woodland badge" width="1024" height="1024" loading="lazy"><div><p class="eyebrow">Meet beneath the moon</p><h2 id="facebook-title">Find Lisa on Facebook</h2><p>Explore Lisa’s Facebook Marketplace profile for more little things. This website is a portfolio only and does not take orders or payments.</p></div><a class="button button-light" href="https://www.facebook.com/marketplace/profile/100009213347903/?ref=permalink&amp;mibextid=6ojiHh" target="_blank" rel="noopener noreferrer">View Facebook Marketplace</a></section>
   </main>
   <footer class="site-footer"><div><strong>Strange Little Things</strong><span>A little collection of plants, creativity and curious things.</span></div><nav aria-label="Footer navigation"><a href="privacy.html">Privacy draft</a><a href="https://redbald.com" rel="noopener">Website by RedBald LLC</a></nav></footer>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=gallery-filters" defer></script>
 </body>
 </html>
