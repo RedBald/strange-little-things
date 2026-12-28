@@ -21,3 +21,9 @@ The supplied Marketplace profile is linked in the Facebook section. The site doe
 Work in a branch and review a Cloudflare Pages preview before merging. Staging noindex metadata, headers and robots.txt are preserved. No custom domain changes, payment provider, analytics, customer accounts, databases or uploads are enabled. The old demo manager has been replaced by an informational page at /admin/; a real secure publishing portal is a separate project. Do not interpret noindex as access control.
 
 The public collection intentionally displays a single photo-only gallery, with no category or status filters. Confirmed sold pieces carry a Sold badge on their main photo. Clicking a photo opens its name, description and known availability. All current pieces are air plants; album and status metadata remain available internally for future expansion.
+
+## Lisa’s private preview editor
+
+Open the private setup link on Lisa’s phone once, then bookmark /lisa/. Add Photo chooses a photo and Publish adds it to the preview. Mark Sold adds a Sold badge to the selected photo and keeps it in the gallery.
+
+The editor and its API are restricted to the gallery-v1 branch alias. The preview environment uses a dedicated D1 database bound as LISA_GALLERY. Apply migrations/lisa-gallery.sql to initialize a new database. Provision one-use setup links by inserting the SHA-256 hash of a random 32-byte hex token in editor_invites with an expiry in Unix seconds. The token belongs in the #setup= URL fragment. A redeemed link opens a session on that browser for up to 90 days. To revoke a device, remove its invite row. Original gallery photos stay in collection.json. Published photos and Sold overrides are stored in the preview database.

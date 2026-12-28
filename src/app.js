@@ -35,8 +35,23 @@ function placeholder(album, name) {
   }
   return art;
 }
+const editorPhotoPath = /^\/api\/gallery-editor\/photo\/lisa-[a-f0-9-]{36}$/;
+
+async function loadEditorGallery() {
+  if (location.hostname !== "gallery-v1.strange-little-things.pages.dev") return null;
+  try {
+    const response = await fetch("/api/gallery-editor/manifest", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(3500),
+    });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 function validPhoto(photo) {
-  return photo && typeof photo.src === "string" && /^assets\/creations\/[a-zA-Z0-9][a-zA-Z0-9_./-]*\.(webp|png|jpe?g)$/i.test(photo.src) && !photo.src.includes("..") && typeof photo.alt === "string" && photo.alt.trim().length > 0;
+  return photo && typeof photo.src === "string" && (editorPhotoPath.test(photo.src) || /^assets\/creations\/[a-zA-Z0-9][a-zA-Z0-9_./-]*\.(webp|png|jpe?g)$/i.test(photo.src)) && !photo.src.includes("..") && typeof photo.alt === "string" && photo.alt.trim().length > 0;
 }
 function photosOf(item) { return Array.isArray(item.photos) ? item.photos.filter(validPhoto) : []; }
 function imageFor(item, index = 0, eager = false) {
@@ -104,12 +119,27 @@ function render() {
 }
 async function initialize() {
   try {
-    const response = await fetch("collection.json",{cache:"no-store"});
+    const [response, edits] = await Promise.all([
+      fetch("collection.json", {cache: "no-store"}),
+      loadEditorGallery(),
+    ]);
     if (!response.ok) throw new Error("Collection unavailable");
     const data = await response.json();
     if (!Array.isArray(data.albums) || !Array.isArray(data.creations)) throw new Error("Invalid collection");
     albums = data.albums;
     creations = data.creations.slice().sort((a,b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
+    if (edits) {
+      const sold = new Set(edits.sold);
+      creations = creations.map(item => sold.has(item.id) ? {...item, status: "sold"} : item);
+      creations.unshift(...edits.photos.map(item => ({
+        id: item.id,
+        album: "air-plants",
+        name: "Air plant arrangement",
+        description: "",
+        status: item.sold ? "sold" : "available",
+        photos: [{src: "/api/gallery-editor/photo/" + item.id, alt: "Air plant arrangement"}],
+      })));
+    }
     render();
   } catch (error) {
     count.textContent = "The collection could not be loaded. Please try refreshing.";

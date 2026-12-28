@@ -1,0 +1,71 @@
+.editor {
+  width: min(48rem, calc(100% - 2rem));
+  margin: 2rem auto 4rem;
+}
+
+.editor h1 {
+  max-width: none;
+  font-size: clamp(2.5rem, 9vw, 4rem);
+}
+
+#editor-status {
+  min-height: 1.6rem;
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-block: 1rem;
+}
+
+.editor button {
+  cursor: pointer;
+}
+
+.editor button:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+.editor [hidden] {
+  display: none;
+}
+
+#selected-photo {
+  max-height: 18rem;
+  margin-bottom: 1rem;
+  border-radius: 1rem;
+}
+
+.editor-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .8rem;
+  margin-top: 1rem;
+}
+
+.editor-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+}
+
+.editor-card img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+.editor-card .button,
+.editor-card .gallery-badge {
+  position: static;
+  display: inline-flex;
+  margin: .5rem;
+}
+
+.editor-card .button {
+  padding-inline: .7rem;
+  font-size: .9rem;
+}
