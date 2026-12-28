@@ -129,7 +129,17 @@ async function removePhoto(env, db, id, request, now) {
   return reply(204);
 }
 
-export async function onRequest({ request, env, params }) {
+async function notifyEditorAccess(env) {
+  try {
+    const result = await env.LISA_ALERTS.fetch("https://gallery-alerts.internal/dispatch", {method: "POST"});
+    if (!result.ok) console.error("Gallery access alert was queued for retry.");
+  } catch {
+    console.error("Gallery access alert was queued for retry.");
+  }
+}
+
+export async function onRequest(context) {
+  const { request, env, params } = context;
   const url = new URL(request.url);
   const db = env.LISA_GALLERY;
   if (url.origin !== previewOrigin || !db) return reply(404);
@@ -168,6 +178,7 @@ export async function onRequest({ request, env, params }) {
   if (!await allowedEditor(request, env, now)) return reply(401);
   if (request.method === "POST" && route === "session" && path.length === 1) {
     await db.prepare("INSERT INTO editor_access_events (accessed_at) VALUES (?)").bind(now).run();
+    if (env.LISA_ALERTS) context.waitUntil(notifyEditorAccess(env));
     return reply(204);
   }
   if (request.method === "POST" && route === "publish" && path.length === 2) return publish(request, db, now, id);
