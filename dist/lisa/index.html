@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <title>Lisa’s Gallery | Strange Little Things</title>
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/lisa/editor.css?v=2">
-  <script src="/lisa/editor.js" type="module"></script>
+  <link rel="stylesheet" href="/lisa/editor.css?v=filters">
+  <script src="/lisa/editor-gallery.js" type="module"></script>
 </head>
 <body>
   <main class="editor">
@@ -21,7 +21,16 @@
         <button id="publish" class="button button-primary" type="button" disabled>Publish Photo</button>
       </div>
       <img id="selected-photo" alt="Photo selected to publish" hidden>
+      <div id="editor-filters" class="editor-actions" role="group" aria-label="Filter photos" hidden>
+        <button type="button" class="button button-secondary" data-status="all" aria-pressed="true">All</button>
+        <button type="button" class="button button-secondary" data-status="not-sold" aria-pressed="false">Not sold</button>
+        <button type="button" class="button button-secondary" data-status="sold" aria-pressed="false">Sold</button>
+      </div>
+      <p id="editor-count" role="status"></p>
       <div id="editor-gallery" class="editor-gallery" aria-label="Published photos"></div>
+      <div class="editor-more">
+        <button type="button" class="button button-secondary" id="editor-more" aria-controls="editor-gallery" hidden>Load more</button>
+      </div>
     </section>
     <dialog id="remove-dialog" class="editor-dialog" aria-labelledby="remove-title" aria-describedby="remove-description">
       <h2 id="remove-title">Remove this photo?</h2>

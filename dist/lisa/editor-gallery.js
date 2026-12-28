@@ -9,6 +9,14 @@ const fileInput = document.querySelector("#photo-input");
 const publish = document.querySelector("#publish");
 const thumbnail = document.querySelector("#selected-photo");
 const grid = document.querySelector("#editor-gallery");
+const filters = document.querySelector("#editor-filters");
+const filterButtons = filters.querySelectorAll("button");
+const count = document.querySelector("#editor-count");
+const loadMore = document.querySelector("#editor-more");
+const pageSize = 12;
+let items = [];
+let matches = [];
+let filter = "all";
 const removeDialog = document.querySelector("#remove-dialog");
 const removeDescription = document.querySelector("#remove-description");
 const removeError = document.querySelector("#remove-error");
@@ -38,7 +46,7 @@ async function refreshGallery() {
   const sold = new Set(edits.sold);
   const unsold = new Set(edits.unsold);
   const hidden = new Set(edits.hidden);
-  const items = [
+  items = [
     ...edits.photos.map(row => ({
       ...row, name: "Air plant arrangement", src: endpoint + "/photo/" + row.id,
     })),
@@ -47,56 +55,101 @@ async function refreshGallery() {
     })),
   ];
 
-  grid.replaceChildren(...items.map(item => {
-    const card = document.createElement("article");
-    card.className = "editor-card";
-    const image = document.createElement("img");
-    image.src = item.src;
-    image.alt = item.name;
-    image.loading = "lazy";
-    card.append(image);
-    const saleButton = document.createElement("button");
-    saleButton.type = "button";
-    saleButton.className = "button button-secondary";
-    function renderAvailability() {
-      saleButton.textContent = item.sold ? "Mark Unsold" : "Mark Sold";
-      saleButton.setAttribute("aria-label", saleButton.textContent + ": " + item.name);
-      badge.hidden = !item.sold;
-    }
-    const badge = document.createElement("span");
-    badge.className = "gallery-badge";
-    badge.textContent = "Sold";
-    renderAvailability();
-    saleButton.addEventListener("click", async () => {
-      saleButton.disabled = true;
-      const sold = !item.sold;
-      try {
-        const response = await post("/sold/" + item.id, JSON.stringify({sold}), "application/json");
-        if (!response.ok) throw Error();
-        item.sold = sold;
+  renderGallery();
+  filters.hidden = false;
+}
+
+function appendPhotos(limit) {
+  const shown = grid.childElementCount;
+  grid.append(...matches.slice(shown, shown + limit).map(createCard));
+  const visible = grid.childElementCount;
+  count.textContent = "Showing " + visible + " of " + matches.length + (matches.length === 1 ? " photo" : " photos");
+  loadMore.hidden = visible >= matches.length;
+}
+
+function renderGallery(limit = pageSize) {
+  matches = items.filter(item => filter === "all" || Boolean(item.sold) === (filter === "sold"));
+  grid.replaceChildren();
+  appendPhotos(limit);
+  if (!matches.length) count.textContent = filter === "all" ? "No photos yet." : "No photos match this filter.";
+}
+
+function focusPhotoAt(index) {
+  const card = grid.children[Math.min(index, grid.childElementCount - 1)];
+  (card?.querySelector("button") ?? filters.querySelector('[aria-pressed="true"]')).focus();
+}
+
+for (const button of filterButtons) {
+  button.addEventListener("click", () => {
+    if (filter === button.dataset.status) return;
+    filter = button.dataset.status;
+    for (const option of filterButtons) option.setAttribute("aria-pressed", String(option === button));
+    renderGallery();
+  });
+}
+
+loadMore.addEventListener("click", () => {
+  const firstNew = grid.childElementCount;
+  appendPhotos(pageSize);
+  focusPhotoAt(firstNew);
+});
+
+function createCard(item) {
+  const card = document.createElement("article");
+  card.className = "editor-card";
+  const image = document.createElement("img");
+  image.src = item.src;
+  image.alt = item.name;
+  image.loading = "lazy";
+  card.append(image);
+  const saleButton = document.createElement("button");
+  saleButton.type = "button";
+  saleButton.className = "button button-secondary";
+  function renderAvailability() {
+    saleButton.textContent = item.sold ? "Mark Unsold" : "Mark Sold";
+    saleButton.setAttribute("aria-label", saleButton.textContent + ": " + item.name);
+    badge.hidden = !item.sold;
+  }
+  const badge = document.createElement("span");
+  badge.className = "gallery-badge";
+  badge.textContent = "Sold";
+  renderAvailability();
+  saleButton.addEventListener("click", async () => {
+    const photoIndex = [...grid.children].indexOf(card);
+    saleButton.disabled = true;
+    const sold = !item.sold;
+    try {
+      const response = await post("/sold/" + item.id, JSON.stringify({sold}), "application/json");
+      if (!response.ok) throw Error();
+      item.sold = sold;
+      if (filter === "all") {
         renderAvailability();
-        say(sold ? "Marked sold." : "Marked unsold.");
-      } catch {
-        say("Couldn’t update the sold status. Please try again.");
-      } finally {
-        saleButton.disabled = false;
+      } else {
+        const restoreFocus = saleButton === document.activeElement;
+        renderGallery(Math.max(pageSize, grid.childElementCount));
+        if (restoreFocus) focusPhotoAt(photoIndex);
       }
-    });
-    card.append(badge, saleButton);
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "button button-secondary";
-    remove.textContent = "Remove Photo";
-    remove.setAttribute("aria-label", "Remove Photo: " + item.name);
-    remove.addEventListener("click", () => {
-      removal = {item, card};
-      removeDescription.textContent = item.name + " will be taken off the " + gallery + ".";
-      removeError.textContent = "";
-      removeDialog.showModal();
-    });
-    card.append(remove);
-    return card;
-  }));
+      say(sold ? "Marked sold." : "Marked unsold.");
+    } catch {
+      say("Couldn’t update the sold status. Please try again.");
+    } finally {
+      saleButton.disabled = false;
+    }
+  });
+  card.append(badge, saleButton);
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "button button-secondary";
+  remove.textContent = "Remove Photo";
+  remove.setAttribute("aria-label", "Remove Photo: " + item.name);
+  remove.addEventListener("click", () => {
+    removal = {item, card};
+    removeDescription.textContent = item.name + " will be taken off the " + gallery + ".";
+    removeError.textContent = "";
+    removeDialog.showModal();
+  });
+  card.append(remove);
+  return card;
 }
 
 removeDialog.addEventListener("cancel", event => {
@@ -116,11 +169,11 @@ confirmRemove.addEventListener("click", async () => {
     const response = await post("/remove/" + item.id);
     if (!response.ok) throw Error();
     removeDialog.close();
-    const next = card.nextElementSibling?.querySelector("button")
-      ?? card.previousElementSibling?.querySelector("button")
-      ?? add;
-    card.remove();
-    next.focus();
+    const photoIndex = [...grid.children].indexOf(card);
+    const limit = Math.max(pageSize, grid.childElementCount);
+    items = items.filter(photo => photo.id !== item.id);
+    renderGallery(limit);
+    if (photoIndex >= 0) focusPhotoAt(photoIndex);
     say("Photo removed from the " + gallery + ".");
   } catch {
     removeError.textContent = "Couldn’t remove the photo. Please try again.";

@@ -95,3 +95,18 @@
 #remove-error:empty {
   display: none;
 }
+
+.editor-actions [aria-pressed="true"] {
+  color: #fff;
+  background: var(--plum);
+  border-color: var(--plum);
+}
+
+#editor-count:empty {
+  display: none;
+}
+
+.editor-more {
+  margin-top: 1rem;
+  text-align: center;
+}
